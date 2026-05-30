@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>库存数据看板 · 作品集演示</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root{--bg:#f5f6fa;--card-bg:#fff;--text:#2c3e50;--ts:#7f8c8d;--border:#e8ecf1;--pri:#4a90d9;--priL:#eaf2fb;--g:#27ae60;--gL:#eafaf1;--o:#e67e22;--oL:#fef5e7;--r:#e74c3c;--rL:#fdedec;--p:#8e44ad;--pL:#f4ecf7;--sh:0 1px 3px rgba(0,0,0,.06);--rd:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.header{background:var(--card-bg);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+.header-left{display:flex;align-items:center;gap:16px}
+.header-title{font-size:18px;font-weight:600}
+.header-tabs{display:flex;gap:4px}
+.header-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--ts);transition:all .2s}
+.header-tab.active{background:var(--priL);color:var(--pri);font-weight:600}
+.header-tab:hover:not(.active){background:var(--bg)}
+.header-date{font-size:13px;color:var(--ts)}
+.back-link{font-size:12px;color:var(--pri);text-decoration:none;font-weight:500;padding:4px 10px;border-radius:6px;transition:all .2s}
+.back-link:hover{background:var(--priL)}
+.main{max-width:1440px;margin:0 auto;padding:20px 24px 40px}
+.filter-bar{background:var(--card-bg);border-radius:var(--rd);padding:18px 20px;margin-bottom:20px;box-shadow:var(--sh)}
+.filter-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.filter-row:last-child{margin-bottom:0}
+.filter-label{font-size:12px;color:var(--ts);white-space:nowrap;font-weight:500}
+.filter-input{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);background:var(--bg);outline:none;width:160px;transition:border .2s}
+.filter-input:focus{border-color:var(--pri)}.filter-input.wide{width:220px}
+.filter-select{padding:6px 30px 6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);background:var(--bg);cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237f8c8d' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.filter-tags{display:flex;gap:5px;flex-wrap:wrap}
+.filter-tag{padding:4px 10px;border-radius:14px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--ts);transition:all .2s;user-select:none}
+.filter-tag.active{background:var(--priL);border-color:var(--pri);color:var(--pri)}
+.filter-btn{padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none}
+.btn-reset{background:transparent;color:var(--ts);border:1px solid var(--border)}.btn-reset:hover{background:var(--bg)}
+.filter-divider{width:1px;height:20px;background:var(--border);margin:0 4px}
+.filter-hint{font-size:11px;color:var(--ts);background:var(--bg);padding:2px 8px;border-radius:4px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi-card{background:var(--card-bg);border-radius:var(--rd);padding:18px 20px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px}
+.kpi-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.kpi-icon.blue{background:var(--priL);color:var(--pri)}.kpi-icon.green{background:var(--gL);color:var(--g)}
+.kpi-icon.orange{background:var(--oL);color:var(--o)}.kpi-icon.purple{background:var(--pL);color:var(--p)}
+.kpi-value{font-size:22px;font-weight:700;line-height:1.2}.kpi-sub{font-size:11px;color:var(--ts)}.kpi-label{font-size:12px;color:var(--ts);margin-top:2px}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-row.single{grid-template-columns:1fr}
+.chart-card{background:var(--card-bg);border-radius:var(--rd);padding:20px;box-shadow:var(--sh)}
+.chart-title{font-size:15px;font-weight:600;margin-bottom:12px}
+.chart-container{width:100%;height:360px}.chart-container.tall{height:440px}
+.table-card{background:var(--card-bg);border-radius:var(--rd);padding:20px;box-shadow:var(--sh);margin-bottom:20px}
+.table-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.table-title{font-size:15px;font-weight:600}.table-count{font-size:12px;color:var(--ts)}
+.table-wrap{overflow-x:auto;border-radius:6px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+thead th{background:#f8f9fb;padding:8px 9px;text-align:right;font-weight:600;color:var(--ts);font-size:11px;border-bottom:2px solid var(--border);position:sticky;top:0}
+thead th:first-child{text-align:left}thead th.col-grp{text-align:center}
+tbody td{padding:8px 9px;text-align:right;border-bottom:1px solid #f0f2f5}
+tbody td:first-child{text-align:left;font-weight:500}
+tbody tr:hover{background:#f8f9fb}
+tbody tr.row-total{background:#f0f4fa;font-weight:700;border-top:2px solid var(--border)}
+.cell-empty{color:#bdc3c7;font-style:italic;font-weight:400!important}
+.text-ellipsis{max-width:260px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+.pct-bar{display:inline-flex;align-items:center;gap:5px;min-width:80px}
+.pct-track{flex:1;height:5px;background:#e8ecf1;border-radius:3px;overflow:hidden;min-width:45px}
+.pct-fill{height:100%;border-radius:3px}.pct-fill.safe{background:var(--g)}.pct-fill.warn{background:var(--o)}.pct-fill.danger{background:var(--r)}
+.pct-val{font-size:11px;color:var(--ts)}
+.badge-warn{display:inline-block;background:var(--oL);color:var(--o);font-size:10px;padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600}
+.badge-danger{display:inline-block;background:var(--rL);color:var(--r);font-size:10px;padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600}
+.chart-hint{font-size:10px;color:var(--ts);margin-left:6px}
+.filter-toggle{display:none;width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);font-size:13px;font-weight:600;color:var(--pri);cursor:pointer;text-align:center;margin-bottom:16px;transition:all .2s}
+.filter-toggle:hover{background:var(--priL)}
+.filter-toggle .arrow{display:inline-block;transition:transform .3s;margin-left:4px}
+.filter-toggle.open .arrow{transform:rotate(180deg)}
+.filter-body{transition:max-height .4s ease,opacity .3s ease;overflow:hidden}
+.filter-body.collapsed{max-height:0!important;opacity:0;margin-bottom:0}
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(2,1fr)}.chart-row{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .header{padding:0 14px}
+  .header-title{font-size:15px}
+  .header-tab{font-size:11px;padding:4px 8px}
+  .header-date{display:none}
+  .back-link{font-size:11px;padding:3px 8px}
+  .main{padding:12px 10px 32px}
+  .filter-bar{padding:12px 14px}
+  .filter-input,.filter-select{width:100%!important;max-width:none}
+  .filter-divider{display:none}
+  .filter-row{gap:8px;margin-bottom:8px}
+  .filter-label{min-width:44px}
+  .filter-toggle{display:block}
+  .kpi-row{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi-card{padding:12px 14px;gap:10px}
+  .kpi-icon{width:36px;height:36px;font-size:16px;border-radius:8px}
+  .kpi-value{font-size:18px}
+  .chart-container{height:260px}
+  .chart-container.tall{height:300px}
+  .chart-card{padding:14px}
+  .chart-title{font-size:13px}
+  .table-card{padding:14px}
+  .table-wrap{-webkit-overflow-scrolling:touch}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <span class="header-title">📊 库存数据看板</span>
+    <div class="header-tabs">
+      <button class="header-tab active">库存总览</button>
+      <button class="header-tab" onclick="location.href='滞销分析.html'">滞销分析</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="index.html" class="back-link">← 返回作品集</a>
+    <span class="header-date" id="headerDate"></span>
+  </div>
+</div>
+<div class="main">
+  <button class="filter-toggle" id="filterToggle" onclick="toggleFilter()">🔍 筛选条件 <span class="arrow">▾</span></button>
+  <div class="filter-bar filter-body" id="filterBody">
+    <div class="filter-row">
+      <span class="filter-label">🔍 搜索</span><input class="filter-input wide" placeholder="产品名称 / SKU 编码" id="filterSearch">
+      <span class="filter-divider"></span>
+      <span class="filter-label">区域</span><div class="filter-tags" id="regionTags"></div>
+      <span class="filter-divider"></span>
+      <span class="filter-label">日期</span><select class="filter-select" id="filterDate"></select>
+      <span class="filter-hint" id="filterResultHint"></span>
+    </div>
+    <div class="filter-row"><span class="filter-label">部门</span><div class="filter-tags" id="deptTags"></div></div>
+    <div class="filter-row"><span class="filter-label">品类</span><select class="filter-select" id="cat1Sel"><option value="all">全部一级</option></select><select class="filter-select" id="cat2Sel"><option value="all">全部二级</option></select><select class="filter-select" id="cat3Sel"><option value="all">全部三级</option></select><span class="filter-divider"></span><span class="filter-label">产品类型</span><div class="filter-tags" id="seasonTags"></div></div>
+    <div class="filter-row"><span class="filter-label">分组</span><div class="filter-tags" id="dimTags"><span class="filter-tag active">业务部门</span><span class="filter-tag">区域</span><span class="filter-tag">一级品类</span><span class="filter-tag">产品类型</span></div><span class="filter-divider"></span><span class="filter-label">模块</span><div class="filter-tags" id="moduleTags"><span class="filter-tag active chart-module">总金额饼图</span><span class="filter-tag active chart-module">金额构成</span><span class="filter-tag active chart-module">库存周转</span><span class="filter-tag active chart-module">库销比</span><span class="filter-tag active chart-module">库龄分布</span><span class="filter-tag active chart-module">各段库龄</span><span class="filter-tag active chart-module">出入库</span></div><span style="flex:1"></span><button class="filter-btn btn-reset" onclick="resetFilters()">重置</button></div>
+  </div>
+  <div class="kpi-row" id="kpiRow"></div>
+  <div class="chart-row">
+    <div class="chart-card" data-mod="总金额饼图"><div class="chart-title">各维度总金额占比</div><div class="chart-container" id="chartPieAmt"></div></div>
+    <div class="chart-card" data-mod="金额构成"><div class="chart-title">库存金额构成</div><div class="chart-container" id="chartAmount"></div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-card" data-mod="库存周转"><div class="chart-title">库存周转</div><div class="chart-container tall" id="chartTurnover"></div></div>
+    <div class="chart-card" data-mod="库销比"><div class="chart-title">库销比构成（库存数量 ÷ 近30天销量）</div><div class="chart-container tall" id="chartKb"></div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-card" data-mod="库龄分布"><div class="chart-title">库龄分布（0-180天 vs 180天以上）</div><div class="chart-container" id="chartAge"></div></div>
+    <div class="chart-card" data-mod="各段库龄"><div class="chart-title">各段库龄分布</div><div class="chart-container" id="chartAgeDetail"></div></div>
+  </div>
+  <div class="chart-row single">
+    <div class="chart-card" data-mod="出入库"><div class="chart-title">近30天出入库成本对比<span class="chart-hint">点击图块可筛选部门</span></div><div class="chart-container tall" id="chartInOut"></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><span class="table-title" id="deptTableTitle">📋 维度汇总</span><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--ts)">显示列：</span><div class="filter-tags" id="colTags"></div><span class="table-count" id="deptTableCount" style="margin-left:8px"></span></div></div>
+    <div class="table-wrap"><table><thead id="deptTableHead"></thead><tbody id="deptTableBody"></tbody></table></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><span class="table-title">🏆 Top SKU</span><select class="filter-select" id="skuTopN" style="margin:0 8px"><option value="10">Top 10</option><option value="15" selected>Top 15</option><option value="20">Top 20</option></select><span class="table-count" id="skuTableCount"></span></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>SKU</th><th>产品名称</th><th>业务部门</th><th>区域</th><th>品类</th><th>产品类型</th><th>在库库存成本</th><th>在库数量</th><th>库龄概要</th></tr></thead><tbody id="skuTableBody"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+// ─── 模拟数据 ───
+const DEPTS=['垂直电商平台业务部','eBay业务部','亚马逊业务部','独立站','清货仓'];
+const REGIONS=['英区','德区','法区'];
+const CAT1=['庭院类','室内家具类','家电类','家居用品类','建材&工具类','灯类','美容&个护类','宠物类','户外类','运动类','时尚&服饰类','数码电子类'];
+const CAT2={庭院类:['遮阳伞','户外桌椅','烧烤炉'],室内家具类:['沙发','床架','柜子'],家电类:['风扇','取暖器','加湿器'],家居用品类:['收纳','窗帘','地毯'],'建材&工具类':['电动工具','灯具配件','五金'],灯类:['吊灯','台灯','灯带'],'美容&个护类':['吹风机','美容仪'],宠物类:['宠物窝','宠物玩具'],户外类:['帐篷','睡袋'],运动类:['瑜伽垫','哑铃'],'时尚&服饰类':['女装','男装','配饰'],数码电子类:['耳机','充电器']};
+const SEASONS=['常规产品','强春夏季','弱春夏季','强秋冬季','弱秋冬季','圣诞节'];
+const DATES=['2026-05-04','2026-05-12','2026-05-20','2026-05-26'];
+
+function rng(seed,min,max){var x=Math.sin(seed)*10000;return min+(x-Math.floor(x))*(max-min)}
+const SOURCE_DATA=[];
+let id=0;
+DEPTS.forEach((dept,di)=>{
+  for(let s=0;s<(di===4?8:12+di*3);s++){
+    id++;
+    const c1=CAT1[(id*7+di*3)%CAT1.length];
+    const c2s=CAT2[c1];const c2=c2s[(id*11+di*5)%c2s.length];
+    const reg=REGIONS[(id+di)%3];
+    const season=SEASONS[(id*3+di)%SEASONS.length];
+    const cost=rng(id*101+di,8,350);
+    const qty=Math.round(rng(id*53+di,20,3000));
+    const sales30=Math.round(qty*rng(id*37+di,0.08,0.55));
+    const totalAmt=Math.round(cost*qty*(1+rng(id*29+di,0.05,0.3)));
+    const inStockAmt=Math.round(cost*qty);
+    const transitAmt=Math.round(totalAmt*rng(id*61+di,0.05,0.2));
+    const purchaseAmt=Math.round(totalAmt*rng(id*19+di,0.02,0.1));
+    const totalQty=qty+Math.round(qty*rng(id*41+di,0.03,0.15));
+    const turnover=rng(id*73+di,1.2,8.5);
+    const kxb=qty/Math.max(1,sales30);
+    const outCost=Math.round(sales30*cost*0.85);
+    const inCost=Math.round(outCost*rng(id*89+di,0.6,1.3));
+    const diff=outCost-inCost;
+    const age0_60=Math.round(qty*rng(id*7+di,0.2,0.5));
+    const age61_120=Math.round(qty*rng(id*13+di,0.1,0.3));
+    const age121_180=Math.round(qty*rng(id*17+di,0.05,0.2));
+    const age181_270=Math.round(qty*rng(id*23+di,0.03,0.15));
+    const age271_360=Math.round(qty*rng(id*31+di,0.01,0.08));
+    const age361_720=Math.round(qty*rng(id*43+di,0,0.05));
+    const age720p=Math.round(qty*rng(id*47+di,0,0.02));
+    const age180p=age181_270+age271_360+age361_720+age720p;
+    const age0_180=qty-age180p;
+    const ageCost0_180=Math.round(cost*age0_180);
+    const ageCost180=Math.round(cost*age180p);
+    const agePct0_180=age0_180/qty;
+    const agePct180=age180p/qty;
+    DATES.forEach(dt=>{
+      SOURCE_DATA.push({
+        储存时间:dt,SKU:'SKU-'+String(id).padStart(4,'0'),
+        产品名称:c1+'·'+c2+rng(id*97+di,1,99).toFixed(0)+'型',
+        业务部门:dept,区域:reg,站点:reg,
+        一级品类:c1,二级品类:c2,三级品类:c2+'（'+['A','B','C'][id%3]+'款）',
+        产品类型:season,
+        库存金额:{总金额:totalAmt,在库库存成本:inStockAmt,在途库存金额:transitAmt,在采库存金额:purchaseAmt},
+        库存数量:{总库存数量:totalQty,在库库存数量:qty},
+        库存周转:{总:turnover,在库:turnover*0.8,在途:turnover*0.15,在采:turnover*0.05},
+        库销比:{总:kxb,在库:kxb*0.8,在途:kxb*0.15,在采:kxb*0.05},
+        近30天销量:sales30,
+        近30天出入库:{出库成本:outCost,入库成本:inCost,差值:diff},
+        库龄成本:{'0-180天':ageCost0_180,'180天以上':ageCost180},
+        库龄占比:{'0-180天':agePct0_180,'180天以上':agePct180},
+        在库库龄数量:{'0-60天':age0_60,'61-120天':age61_120,'121-180天':age121_180,'181-270天':age181_270,'271-360天':age271_360,'361-720天':age361_720,'720天以上':age720p,'180天以上':age180p}
+      });
+    });
+  }
+});
+
+// ─── 全局状态 ───
+const SEASON_LABELS=SEASONS;
+const COL_GROUPS=[
+  {id:'amt',label:'金额',cols:[{k:'总金额',h:'总金额(元)'},{k:'在库成本',h:'在库成本'},{k:'在途金额',h:'在途金额'},{k:'在采金额',h:'在采金额'}]},
+  {id:'qty',label:'数量',cols:[{k:'总数量',h:'总数量'},{k:'在库数量',h:'在库数量'}]},
+  {id:'to',label:'周转',cols:[{k:'周转总',h:'总'},{k:'周转在库',h:'在库'},{k:'周转在途',h:'在途'},{k:'周转在采',h:'在采'}]},
+  {id:'kb',label:'库销比',cols:[{k:'库销比总',h:'总'},{k:'库销比在库',h:'在库'},{k:'库销比在途',h:'在途'},{k:'库销比在采',h:'在采'}]},
+  {id:'sales',label:'销量',cols:[{k:'近30天销量',h:'近30天销量'}]},
+  {id:'io',label:'出入库',cols:[{k:'出库成本',h:'出库'},{k:'入库成本',h:'入库'},{k:'差值',h:'差值'}]},
+  {id:'age',label:'库龄',cols:[{k:'0-180成本',h:'0-180天成本'},{k:'180+成本',h:'180天+成本'},{k:'0-180占比',h:'0-180天占比'},{k:'180+占比',h:'180天+占比'}]}
+];
+
+const filterOptions={
+  dates:[...new Set(SOURCE_DATA.map(d=>d['储存时间']))].sort(),
+  countries:[...new Set(SOURCE_DATA.map(d=>d['区域']))],
+  depts:[...new Set(SOURCE_DATA.map(d=>d['业务部门']))]
+};
+
+const filters={
+  search:'',date:filterOptions.dates[filterOptions.dates.length-1]||'',
+  regions:new Set(filterOptions.countries),depts:new Set(filterOptions.depts),
+  cat1:'all',cat2:'all',cat3:'all',
+  seasons:new Set(SEASON_LABELS),dim:'业务部门',
+  modules:new Set(['总金额饼图','金额构成','库存周转','库销比','库龄分布','各段库龄','出入库']),
+  showCols:new Set(COL_GROUPS.map(g=>g.id))
+};
+
+var charts={};
+function fmt(v,d){return d===0?Math.round(v).toLocaleString():(v/10000).toFixed(1)+'万'}
+function fmtInt(v){return (v||0).toLocaleString()}
+function fmtPct(v){return (v*100).toFixed(1)+'%'}
+function pctClass(v){return v>=0.4?'danger':v>=0.25?'warn':'safe'}
+
+// ─── 计算 ───
+function syncFiltersFromUI(){
+  filters.search=document.getElementById('filterSearch').value.trim();
+  filters.date=document.getElementById('filterDate').value;
+  filters.cat1=document.getElementById('cat1Sel').value;
+  filters.cat2=document.getElementById('cat2Sel').value;
+  filters.cat3=document.getElementById('cat3Sel').value;
+}
+
+function compute(){
+  syncFiltersFromUI();
+  let d=SOURCE_DATA.filter(r=>r['储存时间']===filters.date);
+  if(filters.search){const q=filters.search.toLowerCase();d=d.filter(r=>(r.SKU||'').toLowerCase().includes(q)||(r['产品名称']||'').toLowerCase().includes(q))}
+  if(filters.regions.size<filterOptions.countries.length)d=d.filter(r=>filters.regions.has(r['区域']));
+  if(filters.depts.size<filterOptions.depts.length)d=d.filter(r=>filters.depts.has(r['业务部门']));
+  if(filters.cat1!=='all')d=d.filter(r=>r['一级品类']===filters.cat1);
+  if(filters.cat2!=='all')d=d.filter(r=>r['二级品类']===filters.cat2);
+  if(filters.cat3!=='all')d=d.filter(r=>r['三级品类']===filters.cat3);
+  if(filters.seasons.size<SEASON_LABELS.length)d=d.filter(r=>filters.seasons.has(r['产品类型']));
+  const dimKey={'业务部门':'业务部门',区域:'区域',一级品类:'一级品类','产品类型':'产品类型'}[filters.dim]||'业务部门';
+  const dimMap={};
+  d.forEach(r=>{
+    const k=r[dimKey];
+    if(!dimMap[k]) dimMap[k]={部门:k,skuCount:0,库存金额:{总金额:0,在库成本:0,在途金额:0,在采金额:0},库存数量:{总数量:0,在库数量:0},库存周转:{总:0,在库:0,在途:0,在采:0},库销比:{总:0,在库:0,在途:0,在采:0},近30天销量:0,近30天出入库:{出库成本:0,入库成本:0,差值:0},库龄成本:{'0-180天':0,'180天以上':0},库龄占比:{'0-180天':0,'180天以上':0},count:0};
+    const m=dimMap[k];
+    m.skuCount++;
+    ['总金额','在库成本','在途金额','在采金额'].forEach(f=>m.库存金额[f]+=r.库存金额[f]);
+    ['总数量','在库数量'].forEach(f=>m.库存数量[f]+=r.库存数量[f]);
+    ['总','在库','在途','在采'].forEach(f=>m.库存周转[f]+=r.库存周转[f]);
+    ['总','在库','在途','在采'].forEach(f=>m.库销比[f]+=r.库销比[f]);
+    m.近30天销量+=r.近30天销量;
+    ['出库成本','入库成本'].forEach(f=>m.近30天出入库[f]+=r.近30天出入库[f]);
+    m.库龄成本['0-180天']+=r.库龄成本['0-180天'];
+    m.库龄成本['180天以上']+=r.库龄成本['180天以上'];
+    m.count++;
+  });
+  const deptAggs=Object.values(dimMap).map(m=>{
+    m.近30天出入库.差值=m.近30天出入库.出库成本-m.近30天出入库.入库成本;
+    ['总','在库','在途','在采'].forEach(f=>{m.库存周转[f]/=m.count;m.库销比[f]/=m.count});
+    const totalAge=m.库龄成本['0-180天']+m.库龄成本['180天以上'];
+    m.库龄占比={'0-180天':totalAge>0?m.库龄成本['0-180天']/totalAge:0,'180天以上':totalAge>0?m.库龄成本['180天以上']/totalAge:0};
+    return m;
+  });
+  const total=deptAggs.length>0?JSON.parse(JSON.stringify(deptAggs[0])):null;
+  if(total&&deptAggs.length>1){
+    for(let i=1;i<deptAggs.length;i++){
+      const a=deptAggs[i];
+      total.部门='合计';total.skuCount+=a.skuCount;total.count+=a.count;
+      ['总金额','在库成本','在途金额','在采金额'].forEach(f=>total.库存金额[f]+=a.库存金额[f]);
+      ['总数量','在库数量'].forEach(f=>total.库存数量[f]+=a.库存数量[f]);
+      ['总','在库','在途','在采'].forEach(f=>{total.库存周转[f]+=a.库存周转[f];total.库销比[f]+=a.库销比[f]});
+      total.近30天销量+=a.近30天销量;
+      ['出库成本','入库成本'].forEach(f=>total.近30天出入库[f]+=a.近30天出入库[f]);
+      total.库龄成本['0-180天']+=a.库龄成本['0-180天'];
+      total.库龄成本['180天以上']+=a.库龄成本['180天以上'];
+    }
+    total.近30天出入库.差值=total.近30天出入库.出库成本-total.近30天出入库.入库成本;
+    ['总','在库','在途','在采'].forEach(f=>{total.库存周转[f]/=total.count;total.库销比[f]/=total.count});
+    const ta=total.库龄成本['0-180天']+total.库龄成本['180天以上'];
+    total.库龄占比={'0-180天':ta>0?total.库龄成本['0-180天']/ta:0,'180天以上':ta>0?total.库龄成本['180天以上']/ta:0};
+  }
+  return {skus:d,deptAggs,total};
+}
+
+// ─── KPI ───
+function renderKPI(total){
+  if(!total){document.getElementById('kpiRow').innerHTML='<div class="kpi-card" style="grid-column:1/-1;justify-content:center"><span style="color:var(--ts)">暂无数据</span></div>';return}
+  const items=[
+    {v:fmt(total.库存金额.总金额),s:'总金额',i:'💰',cl:'blue'},
+    {v:fmt(total.库存金额.在库成本),s:'在库库存成本',i:'📦',cl:'green'},
+    {v:total.库存周转.总.toFixed(1)+'次',s:'库存周转',i:'🔄',cl:'orange'},
+    {v:total.库销比.总.toFixed(2),s:'库销比（数量÷近30天销量）',i:'⚖️',cl:'purple'}
+  ];
+  document.getElementById('kpiRow').innerHTML=items.map(c=>`<div class="kpi-card"><div class="kpi-icon ${c.cl}">${c.i}</div><div><div class="kpi-value">${c.v}</div><div class="kpi-label">${c.s}</div></div></div>`).join('');
+}
+
+// ─── 图表 ───
+function renderAllCharts(deptAggs,total){
+  const dim=document.querySelector('#dimTags .filter-tag.active')?.textContent.trim()||'业务部门';
+  const agg=deptAggs.slice(0,10);
+  // 销毁旧图表
+  Object.entries(charts).forEach(([k,c])=>{try{c.dispose()}catch(e){}});
+  charts={};
+
+  // 饼图
+  const pie=echarts.init(document.getElementById('chartPieAmt'));charts.pie=pie;
+  pie.setOption({tooltip:{trigger:'item'},legend:{bottom:0,textStyle:{fontSize:10}},series:[{type:'pie',radius:['45%','72%'],center:['50%','48%'],label:{fontSize:10,formatter:'{b}\n{d}%'},data:agg.map(a=>({name:a.部门,value:a.库存金额.总金额}))}]});
+
+  // 金额构成
+  const amt=echarts.init(document.getElementById('chartAmount'));charts.amt=amt;
+  amt.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:10}},grid:{left:60,right:20,top:20,bottom:40},xAxis:{type:'category',data:agg.map(a=>a.部门),axisLabel:{fontSize:10,rotate:20}},yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},series:[{name:'在库成本',type:'bar',stack:'t',data:agg.map(a=>a.库存金额.在库成本/10000),itemStyle:{color:'#4a90d9'}},{name:'在途金额',type:'bar',stack:'t',data:agg.map(a=>a.库存金额.在途金额/10000),itemStyle:{color:'#a8e6cf'}},{name:'在采金额',type:'bar',stack:'t',data:agg.map(a=>a.库存金额.在采金额/10000),itemStyle:{color:'#f9e79f'}}]});
+
+  // 周转
+  const to=echarts.init(document.getElementById('chartTurnover'));charts.to=to;
+  to.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:10}},grid:{left:50,right:20,top:20,bottom:40},xAxis:{type:'category',data:agg.map(a=>a.部门),axisLabel:{fontSize:10,rotate:20}},yAxis:{type:'value',axisLabel:{fontSize:10},name:'次'},series:[{name:'总周转',type:'bar',data:agg.map(a=>+a.库存周转.总.toFixed(1)),itemStyle:{color:'#4a90d9'},barWidth:20}]});
+
+  // 库销比
+  const kb=echarts.init(document.getElementById('chartKb'));charts.kb=kb;
+  kb.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:10}},grid:{left:50,right:20,top:20,bottom:40},xAxis:{type:'category',data:agg.map(a=>a.部门),axisLabel:{fontSize:10,rotate:20}},yAxis:{type:'value',axisLabel:{fontSize:10}},series:[{name:'在库库销比',type:'bar',data:agg.map(a=>+a.库销比.在库.toFixed(2)),itemStyle:{color:'#8e44ad'},barWidth:20}]});
+
+  // 库龄分布
+  const age=echarts.init(document.getElementById('chartAge'));charts.age=age;
+  age.setOption({tooltip:{trigger:'axis'},legend:{data:['0-180天成本','180天+成本'],bottom:0,textStyle:{fontSize:10}},grid:{left:60,right:20,top:20,bottom:40},xAxis:{type:'category',data:agg.map(a=>a.部门),axisLabel:{fontSize:10,rotate:20}},yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},series:[{name:'0-180天成本',type:'bar',stack:'t',data:agg.map(a=>a.库龄成本['0-180天']/10000),itemStyle:{color:'#a8e6cf'},barWidth:28},{name:'180天+成本',type:'bar',stack:'t',data:agg.map(a=>a.库龄成本['180天以上']/10000),itemStyle:{color:'#e74c3c'},barWidth:28}]});
+
+  // 各段库龄
+  const aged=echarts.init(document.getElementById('chartAgeDetail'));charts.aged=aged;
+  const ageSegs=['0-60天','61-120天','121-180天','181-270天','271-360天','361-720天','720天以上'];
+  aged.setOption({tooltip:{trigger:'axis'},legend:{data:agg.slice(0,4).map(a=>a.部门),bottom:0,textStyle:{fontSize:9}},grid:{left:50,right:20,top:20,bottom:45},xAxis:{type:'category',data:ageSegs,axisLabel:{fontSize:9}},yAxis:{type:'value',axisLabel:{fontSize:9,formatter:v=>v.toFixed(0)+'万'}},series:agg.slice(0,4).map((a,i)=>[['#4a90d9','#27ae60','#e67e22','#e74c3c'][i]]).map(([c],i)=>({name:agg[i].部门,type:'line',data:ageSegs.map(s=>(agg[i].库龄成本_total||0)),smooth:true,symbol:'circle',symbolSize:4,lineStyle:{color:c,width:2}}))});
+  // 简洁版：取前4个部门的库龄分布
+  const ageSegCost=[];
+  agg.forEach(a=>{const totalAge=a.库龄成本['0-180天']+a.库龄成本['180天以上'];a.库龄成本_total=totalAge});
+  aged.setOption({tooltip:{trigger:'axis'},legend:{data:agg.slice(0,3).map(a=>a.部门),bottom:0,textStyle:{fontSize:9}},grid:{left:50,right:20,top:20,bottom:45},xAxis:{type:'category',data:['0-180天','180天以上'],axisLabel:{fontSize:10}},yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},series:agg.slice(0,3).map((a,i)=>({name:a.部门,type:'bar',data:[a.库龄成本['0-180天']/10000,a.库龄成本['180天以上']/10000],barWidth:16,itemStyle:{color:['#4a90d9','#27ae60','#e67e22'][i]}}))});
+
+  // 出入库
+  const io=echarts.init(document.getElementById('chartInOut'));charts.io=io;
+  io.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:10}},grid:{left:60,right:20,top:20,bottom:40},xAxis:{type:'category',data:agg.map(a=>a.部门),axisLabel:{fontSize:10,rotate:20}},yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},series:[{name:'出库成本',type:'bar',data:agg.map(a=>a.近30天出入库.出库成本/10000),itemStyle:{color:'#27ae60'},barWidth:20},{name:'入库成本',type:'bar',data:agg.map(a=>a.近30天出入库.入库成本/10000),itemStyle:{color:'#e74c3c'},barWidth:20}]});
+}
+
+// ─── 表格 ───
+function dimLabel(){return {'业务部门':'业务部门',区域:'区域',一级品类:'一级品类','产品类型':'产品类型'}[filters.dim]||filters.dim}
+
+function renderDeptTable(deptAggs,total){
+  document.getElementById('deptTableTitle').textContent='📋 '+dimLabel()+'维度汇总';
+  document.getElementById('deptTableCount').textContent='共 '+deptAggs.length+' 个'+dimLabel();
+  const selCols=COL_GROUPS.filter(g=>filters.showCols.has(g.id));
+  const dl=dimLabel();
+  let h1='<th rowspan="2">'+dl+'</th><th rowspan="2">SKU数</th>',h2='';
+  selCols.forEach((g,gi)=>{
+    const bg=gi%2===0?'#f0f4fa':'#fafbfc';
+    if(g.cols.length>1)h1+=`<th colspan="${g.cols.length}" class="col-grp" style="background:${bg}">${g.label}</th>`;
+    else h1+=`<th class="col-grp" style="background:${bg}">${g.label}</th>`;
+    g.cols.forEach(c=>h2+=`<th style="background:${bg}">${c.h}</th>`);
+  });
+  document.getElementById('deptTableHead').innerHTML=`<tr>${h1}</tr><tr style="background:#f0f2f5">${h2}</tr>`;
+  let html='';
+  deptAggs.forEach(d=>{
+    const amt=d['库存金额'],qty=d['库存数量'],to=d['库存周转'],kb=d['库销比'],io=d['近30天出入库'],agePct=d['库龄占比'],over180=agePct['180天以上']||0;
+    html+='<tr><td>'+d['部门']+'</td><td>'+d['skuCount']+'</td>';
+    selCols.forEach(g=>{g.cols.forEach(c=>{
+      switch(c.k){
+        case '总金额':html+=`<td style="border-left:3px solid #d5dce6">${fmt(amt['总金额'])}</td>`;break;
+        case '在库成本':html+=`<td>${fmt(amt['在库成本'])}</td>`;break;
+        case '在途金额':html+=`<td>${fmt(amt['在途金额'])}</td>`;break;
+        case '在采金额':html+=`<td>${fmt(amt['在采金额'])}</td>`;break;
+        case '总数量':html+=`<td style="border-left:3px solid #d5dce6">${fmtInt(qty['总数量'])}</td>`;break;
+        case '在库数量':html+=`<td>${fmtInt(qty['在库数量'])}</td>`;break;
+        case '周转总':html+=`<td style="border-left:3px solid #d5dce6">${to['总'].toFixed(1)}</td>`;break;
+        case '周转在库':html+=`<td>${to['在库'].toFixed(1)}</td>`;break;
+        case '周转在途':html+=`<td>${to['在途'].toFixed(1)}</td>`;break;
+        case '周转在采':html+=`<td>${to['在采'].toFixed(1)}</td>`;break;
+        case '库销比总':html+=`<td style="border-left:3px solid #d5dce6">${kb['总'].toFixed(2)}</td>`;break;
+        case '库销比在库':html+=`<td>${kb['在库'].toFixed(2)}</td>`;break;
+        case '库销比在途':html+=`<td>${kb['在途'].toFixed(2)}</td>`;break;
+        case '库销比在采':html+=`<td>${kb['在采'].toFixed(2)}</td>`;break;
+        case '近30天销量':html+=`<td style="border-left:3px solid #d5dce6">${fmtInt(d['近30天销量'])}</td>`;break;
+        case '出库成本':html+=`<td style="border-left:3px solid #d5dce6">${fmt(io['出库成本'])}</td>`;break;
+        case '入库成本':html+=`<td>${fmt(io['入库成本'])}</td>`;break;
+        case '差值':html+=`<td>${fmt(io['差值'])}</td>`;break;
+        case '0-180成本':html+=`<td style="border-left:3px solid #d5dce6">${fmt(d['库龄成本']['0-180天'])}</td>`;break;
+        case '180+成本':html+=`<td>${fmt(d['库龄成本']['180天以上'])}</td>`;break;
+        case '0-180占比':html+=`<td><div class="pct-bar"><div class="pct-track"><div class="pct-fill safe" style="width:${((agePct['0-180天']||0)*100).toFixed(0)}%"></div></div><span class="pct-val">${fmtPct(agePct['0-180天'])}</span></div></td>`;break;
+        case '180+占比':html+=`<td><div class="pct-bar"><div class="pct-track"><div class="pct-fill ${pctClass(over180)}" style="width:${(over180*100).toFixed(0)}%"></div></div><span class="pct-val">${fmtPct(over180)}</span>${over180>=0.4?' <span class="badge-warn">⚠</span>':''}${over180>=0.7?' <span class="badge-danger">🔴</span>':''}</div></td>`;break;
+      }
+    })});
+    html+='</tr>';
+  });
+  document.getElementById('deptTableBody').innerHTML=html||'<tr><td colspan="30" style="text-align:center;padding:24px;color:var(--ts)">暂无匹配数据</td></tr>';
+}
+
+function renderSKUTable(skus){
+  const topN=parseInt(document.getElementById('skuTopN').value)||15;
+  const sorted=[...skus].sort((a,b)=>(b['库存金额']['在库库存成本']||0)-(a['库存金额']['在库库存成本']||0)).slice(0,topN);
+  document.getElementById('skuTableCount').textContent='显示 '+sorted.length+' / '+skus.length+' 条（按在库成本降序）';
+  if(sorted.length===0){document.getElementById('skuTableBody').innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--ts)">暂无数据</td></tr>';return}
+  const ageSegs=[{k:'0-60天',c:'#a8e6cf'},{k:'61-120天',c:'#7dcea0'},{k:'121-180天',c:'#52be80'},{k:'181-270天',c:'#f9e79f'},{k:'271-360天',c:'#f5b041'},{k:'361-720天',c:'#eb984e'},{k:'720天以上',c:'#e74c3c'}];
+  let html='';
+  sorted.forEach((d,i)=>{
+    const aq=d['在库库龄数量']||{};const totalQty=aq['0-60天']+aq['61-120天']+aq['121-180天']+aq['181-270天']+aq['271-360天']+aq['361-720天']+aq['720天以上']||1;
+    let segHtml='';
+    ageSegs.forEach(s=>{const v=aq[s.k]||0;if(v>0)segHtml+=`<span style="display:inline-block;width:${Math.max(3,(v/totalQty*100).toFixed(1))}%;height:8px;background:${s.c};border-radius:1px" title="${s.k}:${fmtInt(v)}"></span>`});
+    const hasOld=(aq['180天以上']||0)>0;
+    const cat=[d['一级品类'],d['二级品类'],d['三级品类']].filter(Boolean).join(' › ');
+    const ageLabels=ageSegs.filter(s=>(aq[s.k]||0)>0).map(s=>`<span style="font-size:9px;color:var(--ts);font-weight:600">${s.k.split('天')[0]+'天'}:${fmtInt(aq[s.k])}</span>`).join('<span style="font-size:9px;color:#ccc;margin:0 3px">|</span>');
+    html+=`<tr><td style="font-weight:600;color:var(--ts)">${i+1}</td><td style="font-weight:600">${d.SKU}</td><td><span class="text-ellipsis" title="${(d['产品名称']||'').replace(/"/g,'&quot;')}">${d['产品名称']}</span></td><td>${d['业务部门']}</td><td>${d['区域']}</td><td style="font-size:11px">${cat}</td><td>${d['产品类型']||'-'}</td><td style="font-weight:600">${fmtInt(d['库存金额']['在库库存成本'])}</td><td>${fmtInt(d['库存数量']['在库库存数量'])}</td><td style="min-width:140px"><div style="display:flex;height:8px;border-radius:3px;overflow:hidden;background:#eee;margin-bottom:3px">${segHtml}</div><div style="line-height:1.2">${ageLabels}${hasOld?' <span class="badge-danger" style="font-size:9px">超180天</span>':''}</div></td></tr>`;
+  });
+  document.getElementById('skuTableBody').innerHTML=html;
+}
+
+// ─── 品类树 ───
+var catTree={};
+function buildCatTree(){
+  catTree={};
+  SOURCE_DATA.filter(d=>d['储存时间']===filters.date).forEach(s=>{
+    const c1=s['一级品类'],c2=s['二级品类'],c3=s['三级品类'];
+    if(!catTree[c1])catTree[c1]={};
+    if(!catTree[c1][c2])catTree[c1][c2]=new Set();
+    catTree[c1][c2].add(c3);
+  });
+}
+function renderCatSelects(){
+  const sel1=document.getElementById('cat1Sel');
+  sel1.innerHTML='<option value="all">全部一级</option>'+Object.keys(catTree).sort().map(k=>`<option value="${k}" ${filters.cat1===k?'selected':''}>${k}</option>`).join('');
+  updateCat2();
+}
+function updateCat2(){
+  const sel2=document.getElementById('cat2Sel');
+  const c2s=filters.cat1==='all'?[]:Object.keys(catTree[filters.cat1]||{}).sort();
+  sel2.innerHTML='<option value="all">全部二级</option>'+c2s.map(k=>`<option value="${k}" ${filters.cat2===k?'selected':''}>${k}</option>`).join('');
+  updateCat3();
+}
+function updateCat3(){
+  const sel3=document.getElementById('cat3Sel');
+  const c3s=filters.cat2==='all'?[]:((filters.cat1!=='all'&&catTree[filters.cat1]&&catTree[filters.cat1][filters.cat2])?[...catTree[filters.cat1][filters.cat2]].sort():[]);
+  sel3.innerHTML='<option value="all">全部三级</option>'+c3s.map(k=>`<option value="${k}" ${filters.cat3===k?'selected':''}>${k}</option>`).join('');
+}
+
+// ─── UI 交互 ───
+function buildFilterUI(){
+  // Region tags
+  const rc=document.getElementById('regionTags');
+  rc.innerHTML=filterOptions.countries.map(r=>`<span class="filter-tag${filters.regions.has(r)?' active':''}" data-region="${r}">${r}</span>`).join('');
+  rc.querySelectorAll('.filter-tag').forEach(t=>t.addEventListener('click',function(){
+    const r=this.dataset.region;
+    if(filters.regions.has(r)&&filters.regions.size>1)filters.regions.delete(r);else filters.regions.add(r);
+    refreshAll();
+  }));
+  // Date
+  const dc=document.getElementById('filterDate');
+  dc.innerHTML=filterOptions.dates.map(d=>`<option value="${d}" ${d===filters.date?'selected':''}>${d}</option>`).join('');
+  dc.addEventListener('change',refreshAll);
+  // Dept tags
+  const dt=document.getElementById('deptTags');
+  dt.innerHTML=filterOptions.depts.map(d=>`<span class="filter-tag${filters.depts.has(d)?' active':''}" data-dept="${d}">${d}</span>`).join('');
+  dt.querySelectorAll('.filter-tag').forEach(t=>t.addEventListener('click',function(){
+    const d=this.dataset.dept;
+    if(filters.depts.has(d)&&filters.depts.size>1)filters.depts.delete(d);else if(!filters.depts.has(d))filters.depts.add(d);else return;
+    refreshAll();
+  }));
+  // Season tags
+  const sc=document.getElementById('seasonTags');
+  sc.innerHTML=SEASON_LABELS.map(s=>`<span class="filter-tag${filters.seasons.has(s)?' active':''}" data-season="${s}">${s}</span>`).join('');
+  sc.querySelectorAll('.filter-tag').forEach(t=>t.addEventListener('click',function(){
+    const s=this.dataset.season;
+    if(filters.seasons.has(s)&&filters.seasons.size>1)filters.seasons.delete(s);else filters.seasons.add(s);
+    refreshAll();
+  }));
+  // Dim tags
+  document.querySelectorAll('#dimTags .filter-tag').forEach(t=>t.addEventListener('click',function(){
+    document.querySelectorAll('#dimTags .filter-tag').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');filters.dim=this.textContent.trim();refreshAll();
+  }));
+  // Module tags
+  document.querySelectorAll('#moduleTags .filter-tag').forEach(t=>t.addEventListener('click',function(){
+    const m=this.textContent.trim();
+    if(filters.modules.has(m)&&filters.modules.size>1)filters.modules.delete(m);else if(!filters.modules.has(m))filters.modules.add(m);else return;
+    this.classList.toggle('active');applyModuleFilter();
+  }));
+  // Col tags
+  const cc=document.getElementById('colTags');
+  cc.innerHTML=COL_GROUPS.map(g=>`<span class="filter-tag${filters.showCols.has(g.id)?' active':''}" data-col="${g.id}">${g.label}</span>`).join('');
+  cc.querySelectorAll('.filter-tag').forEach(t=>t.addEventListener('click',function(){
+    const id=this.dataset.col;
+    if(filters.showCols.has(id))filters.showCols.delete(id);else filters.showCols.add(id);
+    this.classList.toggle('active');
+    const {deptAggs,total}=compute();renderDeptTable(deptAggs,total);
+  }));
+  // Cat selects
+  document.getElementById('cat1Sel').addEventListener('change',function(){filters.cat1=this.value;filters.cat2='all';filters.cat3='all';updateCat2();refreshAll()});
+  document.getElementById('cat2Sel').addEventListener('change',function(){filters.cat2=this.value;filters.cat3='all';updateCat3();refreshAll()});
+  document.getElementById('cat3Sel').addEventListener('change',function(){filters.cat3=this.value;refreshAll()});
+  // Search
+  let searchTimer;
+  document.getElementById('filterSearch').addEventListener('input',function(){clearTimeout(searchTimer);searchTimer=setTimeout(refreshAll,300)});
+  // SKU top N
+  document.getElementById('skuTopN').addEventListener('change',refreshAll);
+}
+
+function applyModuleFilter(){
+  document.querySelectorAll('.chart-card[data-mod]').forEach(card=>{
+    const mod=card.getAttribute('data-mod');
+    card.style.display=filters.modules.has(mod)?'':'none';
+  });
+  document.querySelectorAll('.chart-row').forEach(row=>{
+    const anyVis=[...row.querySelectorAll('.chart-card[data-mod]')].some(c=>c.style.display!=='none');
+    row.style.display=anyVis?'':'none';
+  });
+  Object.values(charts).forEach(c=>{try{c.resize()}catch(e){}});
+}
+
+function resetFilters(){
+  document.getElementById('filterSearch').value='';filters.search='';
+  filters.date=filterOptions.dates[filterOptions.dates.length-1];
+  document.getElementById('filterDate').value=filters.date;
+  filters.regions=new Set(filterOptions.countries);
+  filters.depts=new Set(filterOptions.depts);
+  filters.cat1='all';filters.cat2='all';filters.cat3='all';
+  filters.seasons=new Set(SEASON_LABELS);
+  filters.dim='业务部门';
+  filters.modules=new Set(['总金额饼图','金额构成','库存周转','库销比','库龄分布','各段库龄','出入库']);
+  filters.showCols=new Set(COL_GROUPS.map(g=>g.id));
+  buildFilterUI();
+  refreshAll();
+}
+
+function refreshAll(){
+  syncFiltersFromUI();
+  document.getElementById('headerDate').textContent='数据日期：'+filters.date;
+  const {skus,deptAggs,total}=compute();
+  document.getElementById('filterResultHint').textContent=`${skus.length} 条 SKU，${deptAggs.length} 个维度`;
+  buildCatTree();renderCatSelects();
+  // Rebuild tags
+  ['regionTags','deptTags','seasonTags'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.querySelectorAll('.filter-tag').forEach(t=>{
+      const key=id==='regionTags'?'region':id==='deptTags'?'dept':'season';
+      const val=t.dataset[key];
+      const set=id==='regionTags'?filters.regions:id==='deptTags'?filters.depts:filters.seasons;
+      t.classList.toggle('active',set.has(val));
+    });
+  });
+  renderKPI(total);
+  renderAllCharts(deptAggs,total);
+  renderDeptTable(deptAggs,total);
+  renderSKUTable(skus);
+  applyModuleFilter();
+}
+
+window.addEventListener('resize',()=>{Object.values(charts).forEach(c=>{try{c.resize()}catch(e){}})});
+function toggleFilter(){document.getElementById('filterBody').classList.toggle('collapsed');document.getElementById('filterToggle').classList.toggle('open')}
+if(window.innerWidth<=768){document.getElementById('filterBody').classList.add('collapsed')}
+buildFilterUI();buildCatTree();renderCatSelects();refreshAll();
+</script>
+</body>
+</html>

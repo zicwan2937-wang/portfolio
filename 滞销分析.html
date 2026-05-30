@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>滞销库存分析 · 作品集演示</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root{--bg:#f5f6fa;--card-bg:#fff;--text:#2c3e50;--ts:#7f8c8d;--border:#e8ecf1;--pri:#4a90d9;--priL:#eaf2fb;--g:#27ae60;--gL:#eafaf1;--o:#e67e22;--oL:#fef5e7;--r:#e74c3c;--rL:#fdedec;--p:#8e44ad;--pL:#f4ecf7;--sh:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);--rd:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.header{background:var(--card-bg);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+.header-left{display:flex;align-items:center;gap:16px}
+.header-title{font-size:18px;font-weight:600;letter-spacing:.3px}
+.header-tabs{display:flex;gap:4px}
+.header-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--ts);transition:all .2s}
+.header-tab.active{background:var(--priL);color:var(--pri);font-weight:600}
+.header-tab:hover:not(.active){background:var(--bg)}
+.header-date{font-size:13px;color:var(--ts)}
+.back-link{font-size:12px;color:var(--pri);text-decoration:none;font-weight:500;padding:4px 10px;border-radius:6px;transition:all .2s}
+.back-link:hover{background:var(--priL)}
+.main{max-width:1520px;margin:0 auto;padding:16px 20px 40px}
+.filter-bar{background:var(--card-bg);border-radius:var(--rd);padding:14px 18px;margin-bottom:16px;box-shadow:var(--sh)}
+.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.filter-row:last-child{margin-bottom:0}
+.filter-label{font-size:12px;color:var(--ts);white-space:nowrap;font-weight:500}
+.filter-select{padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);background:var(--bg);cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237f8c8d' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
+.filter-tags{display:flex;gap:5px;flex-wrap:wrap}
+.filter-tag{padding:4px 10px;border-radius:14px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--ts);transition:all .2s;user-select:none}
+.filter-tag.active{background:var(--priL);border-color:var(--pri);color:var(--pri)}
+.filter-divider{width:1px;height:18px;background:var(--border);margin:0 2px}
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi-card{background:var(--card-bg);border-radius:var(--rd);padding:14px 16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:4px}
+.kpi-label{font-size:11px;color:var(--ts)}
+.kpi-value{font-size:24px;font-weight:700;color:var(--text);line-height:1.2}
+.kpi-sub{font-size:11px;color:var(--ts)}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.chart-row.full{grid-template-columns:1fr}
+.chart-card{background:var(--card-bg);border-radius:var(--rd);padding:18px;box-shadow:var(--sh)}
+.chart-title{font-size:15px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.chart-container{width:100%;height:350px}
+.chart-container.short{height:280px}
+.table-card{background:var(--card-bg);border-radius:var(--rd);padding:18px;box-shadow:var(--sh);margin-bottom:16px}
+.table-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.table-title{font-size:15px;font-weight:600}
+.table-wrap{overflow-x:auto;border-radius:6px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+thead th{background:#f8f9fb;padding:7px 8px;text-align:right;font-weight:600;color:var(--ts);font-size:11px;border-bottom:2px solid var(--border);cursor:pointer;user-select:none}
+thead th:first-child{text-align:left}
+tbody td{padding:7px 8px;text-align:right;border-bottom:1px solid #f0f2f5}
+tbody td:first-child{text-align:left;font-weight:500}
+tbody tr:hover{background:#f8f9fb}
+.cell-red{color:var(--r);font-weight:600}
+.cell-green{color:var(--g);font-weight:600}
+.cell-warn{color:var(--o)}
+.badge{display:inline-block;font-size:10px;padding:1px 5px;border-radius:4px;font-weight:600}
+.badge-red{background:var(--rL);color:var(--r)}.badge-orange{background:var(--oL);color:var(--o)}.badge-green{background:var(--gL);color:var(--g)}
+.pct-bar{display:inline-flex;align-items:center;gap:4px;min-width:72px}
+.pct-track{flex:1;height:4px;background:#e8ecf1;border-radius:2px;overflow:hidden}
+.pct-fill{height:100%;border-radius:2px}.pct-fill.safe{background:var(--g)}.pct-fill.warn{background:var(--o)}.pct-fill.danger{background:var(--r)}
+.pct-val{font-size:11px;color:var(--ts)}
+.filter-toggle{display:none;width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);font-size:13px;font-weight:600;color:var(--pri);cursor:pointer;text-align:center;margin-bottom:16px;transition:all .2s}
+.filter-toggle:hover{background:var(--priL)}
+.filter-toggle .arrow{display:inline-block;transition:transform .3s;margin-left:4px}
+.filter-toggle.open .arrow{transform:rotate(180deg)}
+.filter-body{transition:max-height .4s ease,opacity .3s ease;overflow:hidden}
+.filter-body.collapsed{max-height:0!important;opacity:0;margin-bottom:0}
+.top-dual{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.top-panel{background:var(--bg);border-radius:8px;padding:14px;min-height:200px}
+.top-panel-title{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.top-item{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee;font-size:12px}
+.top-item:last-child{border-bottom:none}
+.top-rank{width:22px;height:22px;border-radius:50%;background:#e8ecf1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ts);flex-shrink:0}
+.top-rank.r1{background:#ffd700;color:#fff}.top-rank.r2{background:#c0c0c0;color:#fff}.top-rank.r3{background:#cd7f32;color:#fff}
+.top-name{flex:1;margin:0 8px;overflow:hidden;text-overflow:ellipsis}
+.top-val{font-weight:600;font-size:12px}
+@media(max-width:1200px){.kpi-row{grid-template-columns:repeat(3,1fr)}.chart-row{grid-template-columns:1fr}.top-dual{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .header{padding:0 14px}
+  .header-title{font-size:15px}
+  .header-tab{font-size:11px;padding:4px 8px}
+  .header-date{display:none}
+  .back-link{font-size:11px;padding:3px 8px}
+  .main{padding:12px 10px 32px}
+  .filter-bar{padding:12px 14px}
+  .filter-toggle{display:block}
+  .kpi-row{grid-template-columns:repeat(2,1fr);gap:8px}
+  .kpi-card{padding:10px 12px}
+  .kpi-value{font-size:20px}
+  .kpi-label{font-size:10px}
+  .chart-container{height:260px}
+  .chart-container.short{height:220px}
+  .chart-card{padding:14px}
+  .chart-title{font-size:13px}
+  .table-card{padding:14px}
+  .table-wrap{-webkit-overflow-scrolling:touch}
+  .top-dual{grid-template-columns:1fr;gap:10px}
+  .filter-divider{display:none}
+  .filter-row{gap:6px;margin-bottom:6px}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <span class="header-title">英区库存分析</span>
+    <div class="header-tabs">
+      <button class="header-tab" onclick="location.href='库存总览.html'">库存总览</button>
+      <button class="header-tab active">滞销分析</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="index.html" class="back-link">← 返回作品集</a>
+    <span class="header-date" id="headerDate"></span>
+  </div>
+</div>
+<div class="main">
+  <button class="filter-toggle" id="filterToggle" onclick="toggleFilter()">🔍 筛选条件 <span class="arrow">▾</span></button>
+  <div class="filter-bar filter-body" id="filterBody">
+    <div class="filter-row">
+      <span class="filter-label">日期</span><select class="filter-select" id="filterDate"></select>
+      <span class="filter-divider"></span>
+      <span class="filter-label">部门</span><div class="filter-tags" id="deptTags"></div>
+      <span class="filter-divider"></span>
+      <span class="filter-label">分组维度</span>
+      <div class="filter-tags" id="dimTags">
+        <span class="filter-tag active" data-dim="部门">部门</span>
+        <span class="filter-tag" data-dim="区域">区域</span>
+        <span class="filter-tag" data-dim="一级品类">一级品类</span>
+        <span class="filter-tag" data-dim="产品类型">产品类型</span>
+      </div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Top N</span>
+      <select class="filter-select" id="topNSelect" onchange="refreshAll()"><option value="10">10</option><option value="15" selected>15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option></select>
+      <span class="filter-label" style="font-size:11px;color:var(--ts)">KPI 始终取全量总计；图表和表格随分组维度联动</span>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="chart-row">
+    <div class="chart-card"><div class="chart-title">滚入 vs 清仓 趋势<span style="font-size:11px;color:var(--ts);font-weight:400;margin-left:8px">蓝=滚入 | 红虚线=清仓</span></div><div class="chart-container" id="chartFlow"></div></div>
+    <div class="chart-card"><div class="chart-title">各维度滞销对比<span style="font-size:11px;color:var(--ts);font-weight:400;margin-left:8px">浅=0-180天 | 深=180天+ | ▼消化 ▲堆积</span></div><div class="chart-container" id="chartDept"></div></div>
+  </div>
+
+  <div class="chart-row full">
+    <div class="chart-card"><div class="chart-title">滞销品类净消化排名<span style="font-size:11px;color:var(--ts);font-weight:400;margin-left:8px">绿=在消化 | 红=在堆积</span></div><div class="chart-container short" id="chartDrill"></div></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header"><span class="table-title">滞销基本信息 · 按「<span id="dimLabel">部门</span>」维度</span></div>
+    <div class="table-wrap" style="margin-bottom:16px"><table><thead id="staleTableHead"></thead><tbody id="staleTableBody"></tbody></table></div>
+    <div class="top-dual">
+      <div class="top-panel"><div class="top-panel-title">滞销 Top <span id="topNLabel1">15</span></div><div id="staleTopList"></div></div>
+      <div class="top-panel"><div class="top-panel-title">清理 Top <span id="topNLabel2">15</span><span style="font-size:11px;color:var(--ts);font-weight:400">（近30天180天+出库）</span></div><div id="clearTopList"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATES=['2026-05-04','2026-05-08','2026-05-12','2026-05-16','2026-05-20','2026-05-22','2026-05-24','2026-05-26'];
+const DEPTS=['垂直电商平台业务部','eBay业务部','亚马逊业务部','独立站','清货仓'];
+const CAT1=['庭院类','室内家具类','家电类','家居用品类','建材&工具类','灯类','美容&个护类','宠物类','户外类','运动类','时尚&服饰类','节庆用品类','婴儿&玩具类','数码电子类'];
+const TYPES=['常规产品','强春夏季','弱春夏季','强秋冬季','弱秋冬季','万圣节','圣诞节','壁炉'];
+const REGIONS=['英区','德区','法区'];
+
+let filters={date:DATES[DATES.length-1],depts:new Set(DEPTS),dim:'部门',topN:15};
+
+function fmtW(v){return(v/10000).toFixed(0)+'万'}
+function fmtPct(v){return(v*100).toFixed(1)+'%'}
+function fmtSign(v){return(v>=0?'+':'')+fmtW(v)}
+
+function genMock(date){
+  const seed=date.split('-').join('');
+  const rng=(s,n)=>((parseInt(seed.slice(-4))+s*137)%100)/100*n;
+  const base={垂直电商平台业务部:{zk:11600,a180:5500,rin:85,out:65},eBay业务部:{zk:11400,a180:3300,rin:65,out:48},亚马逊业务部:{zk:5600,a180:680,rin:22,out:35},独立站:{zk:900,a180:470,rin:6,out:3},清货仓:{zk:200,a180:200,rin:1,out:2}};
+  const data=[];
+  DEPTS.forEach((d,i)=>{
+    const b=base[d];
+    data.push({dept:d,zk:(b.zk+rng(i,400))*10000,a180:(b.a180+rng(i+10,300))*10000,rin:(b.rin+rng(i+20,30))*10000,out:(b.out+rng(i+30,25))*10000,kxb:2.5+Math.random()*3});
+  });
+  return data;
+}
+
+function aggregate(){
+  const mock=genMock(filters.date).filter(d=>filters.depts.has(d.dept));
+  const map={};
+  mock.forEach(d=>{
+    let key;
+    if(filters.dim==='部门') key=d.dept;
+    else if(filters.dim==='区域') key=REGIONS[Math.floor(Math.random()*3)];
+    else if(filters.dim==='一级品类') key=CAT1[Math.floor(Math.random()*14)];
+    else key=TYPES[Math.floor(Math.random()*8)];
+    if(!map[key]) map[key]={key,zk:0,a180:0,rin:0,out:0,kxb:0,n:0};
+    const m=map[key];m.zk+=d.zk;m.a180+=d.a180;m.rin+=d.rin;m.out+=d.out;m.kxb+=d.kxb;m.n++;
+  });
+  Object.values(map).forEach(m=>{m.pct=m.zk>0?m.a180/m.zk:0;m.net=m.out-m.rin;m.kxb/=m.n;});
+  return Object.values(map).sort((a,b)=>b.zk-a.zk);
+}
+
+function renderKPI(){
+  const mock=genMock(filters.date).filter(d=>filters.depts.has(d.dept));
+  const t=mock.reduce((s,d)=>{s.zk+=d.zk;s.a180+=d.a180;s.rin+=d.rin;s.out+=d.out;return s;},{zk:0,a180:0,rin:0,out:0});
+  const net=t.out-t.rin;
+  const cards=[
+    {l:'180天+在库成本',v:fmtW(t.a180)},
+    {l:'180天+占比',v:fmtPct(t.a180/t.zk),c:t.a180/t.zk>0.35?'cell-red':''},
+    {l:'今日滚入180天+',v:fmtW(t.rin),c:'cell-warn'},
+    {l:'近30天滚入累计',v:fmtW(t.rin*30)},
+    {l:'近30天180天+出库',v:fmtW(t.out),c:'cell-green'},
+    {l:'净消化速度',v:fmtSign(net),c:net>=0?'cell-green':'cell-red',s:net>=0?'清仓跑赢滚动':'灰犀牛在堆积'},
+  ];
+  document.getElementById('kpiRow').innerHTML=cards.map(c=>`<div class="kpi-card"><span class="kpi-label">${c.l}</span><span class="kpi-value ${c.c||''}">${c.v}</span>${c.s?`<span class="kpi-sub">${c.s}</span>`:''}</div>`).join('');
+}
+
+function renderFlow(){
+  const agg=aggregate().slice(0,3);
+  const chart=echarts.init(document.getElementById('chartFlow'));
+  const ds=DATES;
+  const colors=['#4a90d9','#27ae60','#e67e22'];
+  const series=[];
+  agg.forEach((a,i)=>{
+    const ri=ds.map(()=>(a.rin/10000)*(0.5+Math.random()));
+    const ot=ds.map(()=>(a.out/10000)*(0.5+Math.random()));
+    series.push({name:a.key+' 滚入',type:'line',data:ri,smooth:true,lineStyle:{color:colors[i],width:2},symbol:'none'});
+    series.push({name:a.key+' 清仓',type:'line',data:ot,smooth:true,lineStyle:{color:colors[i],width:2,type:'dashed'},symbol:'none'});
+  });
+  chart.setOption({tooltip:{trigger:'axis'},legend:{bottom:0,textStyle:{fontSize:11}},grid:{left:55,right:20,top:20,bottom:40},xAxis:{type:'category',data:ds.map(d=>d.slice(5)),axisLabel:{fontSize:10}},yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},series});
+}
+
+function renderDept(){
+  const agg=aggregate().slice(0,8);
+  const chart=echarts.init(document.getElementById('chartDept'));
+  chart.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{data:['0-180天','180天+'],bottom:0,textStyle:{fontSize:11}},
+    grid:{left:70,right:60,top:20,bottom:40},
+    xAxis:{type:'category',data:agg.map(a=>a.key),axisLabel:{fontSize:10,rotate:20}},
+    yAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},
+    series:[
+      {name:'0-180天',type:'bar',stack:'t',data:agg.map(a=>(a.zk-a.a180)/10000),itemStyle:{color:'#a8e6cf'},barWidth:28},
+      {name:'180天+',type:'bar',stack:'t',data:agg.map(a=>a.a180/10000),itemStyle:{color:'#e74c3c'},barWidth:28,
+        label:{show:true,position:'top',fontSize:14,formatter:p=>agg[p.dataIndex].net>=0?'↓':'↑',
+          color:p=>agg[p.dataIndex].net>=0?'#27ae60':'#e74c3c'}}
+    ]
+  });
+}
+
+function renderDrill(){
+  const agg=aggregate().sort((a,b)=>a.net-b.net);
+  const chart=echarts.init(document.getElementById('chartDrill'));
+  chart.setOption({
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>`${p[0].name}<br/>净消化: ${p[0].value.toFixed(1)}万`},
+    grid:{left:80,right:40,top:10,bottom:20},
+    xAxis:{type:'value',axisLabel:{fontSize:10,formatter:v=>v.toFixed(0)+'万'}},
+    yAxis:{type:'category',data:agg.map(a=>a.key).reverse(),axisLabel:{fontSize:10},inverse:true},
+    series:[{type:'bar',data:agg.map(a=>a.net/10000).reverse(),barWidth:16,
+      itemStyle:{color:p=>p.value>=0?'#27ae60':'#e74c3c'},
+      label:{show:true,position:'right',fontSize:10,formatter:p=>p.value.toFixed(1)+'万'}}],
+    graphic:[{type:'text',left:10,bottom:5,style:{text:'← 灰犀牛堆积',fill:'#e74c3c',fontSize:10}},
+              {type:'text',right:120,bottom:5,style:{text:'在消化 →',fill:'#27ae60',fontSize:10}}]
+  });
+}
+
+function renderTable(){
+  const agg=aggregate();
+  document.getElementById('dimLabel').textContent=filters.dim;
+  document.getElementById('staleTableHead').innerHTML=`<tr><th>${filters.dim}</th><th>180天+在库</th><th>占比</th><th>近30天滚入</th><th>近30天出库</th><th>净消化</th><th>在库库销比</th></tr>`;
+  document.getElementById('staleTableBody').innerHTML=agg.map(a=>{
+    const nc=a.net>=0?'cell-green':'cell-red';
+    const pc=a.pct>0.4?'cell-red':a.pct>0.25?'cell-warn':'';
+    return `<tr><td>${a.key}</td><td>${fmtW(a.a180)}</td><td class="${pc}"><div class="pct-bar"><div class="pct-track"><div class="pct-fill ${a.pct>0.4?'danger':a.pct>0.25?'warn':'safe'}" style="width:${Math.min(100,a.pct*100)}%"></div></div><span class="pct-val">${fmtPct(a.pct)}</span></div></td><td>${fmtW(a.rin*30)}</td><td>${fmtW(a.out)}</td><td class="${nc}">${fmtSign(a.net)}</td><td>${a.kxb.toFixed(2)}</td></tr>`;
+  }).join('');
+}
+
+function renderTop(){
+  const agg=aggregate(),n=filters.topN;
+  document.getElementById('topNLabel1').textContent=n;
+  document.getElementById('topNLabel2').textContent=n;
+  const st=agg.map((a,i)=>({...a,idx:i})).sort((a,b)=>b.a180-a.a180).slice(0,n);
+  const cl=agg.map((a,i)=>({...a,idx:i})).sort((a,b)=>b.out-a.out).slice(0,n);
+  const stSet=new Set(st.map(a=>a.key)),clSet=new Set(cl.map(a=>a.key));
+  document.getElementById('staleTopList').innerHTML=st.map((a,i)=>`<div class="top-item"><span class="top-rank ${i<3?'r'+(i+1):''}">${i+1}</span><span class="top-name">${a.key}</span><span class="top-val cell-red">${fmtW(a.a180)}</span><span style="font-size:10px;color:var(--ts)">${fmtPct(a.pct)}</span>${clSet.has(a.key)?'<span class="badge badge-orange">也在清理榜</span>':''}</div>`).join('');
+  document.getElementById('clearTopList').innerHTML=cl.map((a,i)=>`<div class="top-item"><span class="top-rank ${i<3?'r'+(i+1):''}">${i+1}</span><span class="top-name">${a.key}</span><span class="top-val cell-green">${fmtW(a.out)}</span><span style="font-size:10px;color:var(--ts)">占在库${(a.out/a.a180*100).toFixed(1)}%</span>${stSet.has(a.key)?'<span class="badge badge-orange">也在滞销榜</span>':''}</div>`).join('');
+}
+
+function refreshAll(){
+  filters.date=document.getElementById('filterDate').value;
+  filters.topN=parseInt(document.getElementById('topNSelect').value)||15;
+  document.getElementById('headerDate').textContent='数据日期：'+filters.date;
+  renderKPI();renderFlow();renderDept();renderDrill();renderTable();renderTop();
+}
+
+document.getElementById('filterDate').innerHTML=DATES.map(d=>`<option value="${d}" ${d===filters.date?'selected':''}>${d}</option>`).join('');
+document.getElementById('filterDate').addEventListener('change',refreshAll);
+document.getElementById('deptTags').innerHTML=DEPTS.map(d=>`<span class="filter-tag active" data-dept="${d}">${d}</span>`).join('');
+document.querySelectorAll('#deptTags .filter-tag').forEach(t=>t.addEventListener('click',function(){
+  const d=this.dataset.dept;
+  if(filters.depts.has(d)&&filters.depts.size>1)filters.depts.delete(d);else if(!filters.depts.has(d))filters.depts.add(d);else return;
+  this.classList.toggle('active');refreshAll();
+}));
+document.querySelectorAll('#dimTags .filter-tag').forEach(t=>t.addEventListener('click',function(){
+  document.querySelectorAll('#dimTags .filter-tag').forEach(x=>x.classList.remove('active'));
+  this.classList.add('active');filters.dim=this.dataset.dim;refreshAll();
+}));
+window.addEventListener('resize',()=>{['chartFlow','chartDept','chartDrill'].forEach(id=>{const d=document.getElementById(id);if(d&&d._ec)d._ec.resize();});});
+const _init=echarts.init;echarts.init=function(d){const c=_init.call(this,d);d._ec=c;return c;};
+refreshAll();
+function toggleFilter(){document.getElementById('filterBody').classList.toggle('collapsed');document.getElementById('filterToggle').classList.toggle('open')}
+if(window.innerWidth<=768){document.getElementById('filterBody').classList.add('collapsed')}
+</script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作品集 · 数据与库存分析</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #fff;
+    --text: #1e293b;
+    --text2: #64748b;
+    --text3: #94a3b8;
+    --border: #e2e8f0;
+    --blue: #2563eb;
+    --blueL: #eff6ff;
+    --green: #16a34a;
+    --greenL: #f0fdf4;
+    --amber: #d97706;
+    --amberL: #fffbeb;
+    --red: #dc2626;
+    --redL: #fef2f2;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadowLg: 0 4px 16px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+
+  /* ── Nav ── */
+  .nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;transition:box-shadow .3s}
+  .nav.scrolled{box-shadow:0 1px 8px rgba(0,0,0,.06)}
+  .nav-logo{font-size:16px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+  .nav-links{display:flex;gap:24px;list-style:none}
+  .nav-links a{text-decoration:none;font-size:13px;color:var(--text2);font-weight:500;transition:color .2s;padding:4px 0}
+  .nav-links a:hover{color:var(--blue)}
+  .hamburger{display:none;flex-direction:column;gap:4px;background:none;border:none;cursor:pointer;padding:8px 4px;z-index:101}
+  .hamburger span{display:block;width:20px;height:2px;background:var(--text);border-radius:2px;transition:all .3s}
+  .hamburger.open span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+  .hamburger.open span:nth-child(2){opacity:0}
+  .hamburger.open span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px)}
+
+  /* ── Sections ── */
+  section{padding:80px 32px;max-width:960px;margin:0 auto}
+  section:first-of-type{padding-top:140px}
+
+  /* ── Hero ── */
+  .hero{text-align:center}
+  .hero-badge{display:inline-block;background:var(--blueL);color:var(--blue);font-size:12px;font-weight:600;padding:4px 14px;border-radius:20px;margin-bottom:24px;letter-spacing:.5px}
+  .hero h1{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.2;margin-bottom:16px;color:var(--text)}
+  .hero h1 span{color:var(--blue)}
+  .hero p{font-size:17px;color:var(--text2);max-width:560px;margin:0 auto 32px;line-height:1.8}
+  .hero-tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hero-tags span{padding:6px 16px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text2);font-weight:500}
+
+  /* ── Section title ── */
+  .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--blue);margin-bottom:8px}
+  .sec-title{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:12px}
+  .sec-desc{font-size:15px;color:var(--text2);max-width:600px;margin-bottom:40px;line-height:1.8}
+
+  /* ── Story arc ── */
+  .story-arc{display:flex;align-items:center;justify-content:center;gap:0;margin:48px 0;flex-wrap:wrap}
+  .story-node{background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:20px 24px;text-align:center;min-width:180px;transition:all .3s}
+  .story-node.core{border-color:var(--blue);background:var(--blueL);box-shadow:0 0 0 4px rgba(37,99,235,.08)}
+  .story-node .node-icon{font-size:28px;margin-bottom:8px}
+  .story-node .node-label{font-size:13px;font-weight:700;color:var(--text)}
+  .story-node .node-sub{font-size:11px;color:var(--text2);margin-top:4px}
+  .story-arrow{font-size:20px;color:var(--text3);margin:0 -4px;z-index:1;position:relative}
+
+  /* ── Project cards ── */
+  .project{margin-bottom:64px}
+  .project-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:24px}
+  .project-num{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;flex-shrink:0}
+  .project-num.p1{background:var(--blue)}.project-num.p2{background:var(--amber)}.project-num.p3{background:var(--red)}
+  .project-meta h3{font-size:20px;font-weight:700;margin-bottom:4px}
+  .project-meta .role{font-size:12px;color:var(--text2);font-weight:500}
+
+  .project-body{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  .project-story{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+  .project-story h4{font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+  .story-flow{display:flex;flex-direction:column;gap:12px}
+  .story-step{display:flex;gap:12px;align-items:flex-start}
+  .step-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--blue)}
+  .step-content{font-size:14px;color:var(--text);line-height:1.7}
+  .step-content strong{color:var(--text)}
+  .step-content .highlight{background:var(--blueL);color:var(--blue);padding:1px 6px;border-radius:3px;font-weight:600;font-size:13px}
+
+  .project-preview{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadowLg)}
+  .preview-header{background:#1e293b;padding:10px 16px;display:flex;align-items:center;gap:8px}
+  .preview-dot{width:10px;height:10px;border-radius:50%}
+  .preview-dot.r{background:#ef4444}.preview-dot.y{background:#f59e0b}.preview-dot.g{background:#22c55e}
+  .preview-url{font-size:11px;color:#94a3b8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .preview-img{width:100%;aspect-ratio:16/10;background:var(--bg);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--border)}
+  .preview-img .thumb-text{font-size:80px;opacity:.15}
+  .preview-actions{padding:14px 16px;display:flex;gap:10px}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .2s;border:none}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1d4ed8}
+  .btn-outline{background:var(--surface);color:var(--blue);border:1.5px solid var(--blue)}.btn-outline:hover{background:var(--blueL)}
+
+  /* ── Highlights ── */
+  .highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+  .hl-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+  .hl-card .hl-icon{font-size:24px;margin-bottom:8px}
+  .hl-card .hl-num{font-size:22px;font-weight:800;color:var(--text);margin-bottom:2px}
+  .hl-card .hl-label{font-size:12px;color:var(--text2)}
+
+  /* ── Skills ── */
+  .skill-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .skill-group h4{font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text)}
+  .skill-tags{display:flex;flex-wrap:wrap;gap:6px}
+  .skill-tag{padding:5px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text2);font-weight:500}
+
+  /* ── Footer ── */
+  .footer{text-align:center;padding:48px 32px;border-top:1px solid var(--border);color:var(--text3);font-size:13px}
+  .footer strong{color:var(--text)}
+
+  @media(max-width:768px){
+    section{padding:48px 20px}section:first-of-type{padding-top:100px}
+    .hero h1{font-size:28px}
+    .hero p{font-size:15px}
+    .project-body{grid-template-columns:1fr}
+    .project-story{padding:18px}
+    .project-header{margin-bottom:16px}
+    .project-num{width:32px;height:32px;font-size:15px;border-radius:10px}
+    .project-meta h3{font-size:17px}
+    .step-content{font-size:13px}
+    .highlights{grid-template-columns:repeat(3,1fr);gap:8px}
+    .hl-card{padding:12px 8px}
+    .hl-card .hl-num{font-size:17px}
+    .skill-groups{grid-template-columns:1fr;gap:16px}
+    .story-arc{flex-direction:column;gap:12px}
+    .story-arrow{transform:rotate(90deg)}
+    .story-node{min-width:auto;width:100%;max-width:260px}
+    .hamburger{display:flex}
+    .nav-links{position:fixed;top:56px;left:0;right:0;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);flex-direction:column;gap:0;padding:8px 0;border-bottom:1px solid var(--border);transform:translateY(-120%);transition:transform .3s;box-shadow:0 8px 16px rgba(0,0,0,.06)}
+    .nav-links.open{transform:translateY(0)}
+    .nav-links a{display:block;padding:12px 32px;font-size:15px;border-bottom:1px solid var(--border)}
+    .nav-links a:last-child{border-bottom:none}
+    .sec-title{font-size:24px}
+    .preview-img .thumb-text{font-size:50px}
+  }
+  @media(max-width:480px){
+    .hero h1{font-size:24px}
+    .hero-tags span{font-size:11px;padding:4px 10px}
+    .highlights{grid-template-columns:repeat(2,1fr)}
+    .hl-card:nth-child(3){grid-column:1/-1}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <span class="nav-logo">📊 作品集</span>
+  <button class="hamburger" id="hamburger" aria-label="菜单">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#projects" onclick="closeMenu()">项目</a></li>
+    <li><a href="#skills" onclick="closeMenu()">技能</a></li>
+    <li><a href="#contact" onclick="closeMenu()">联系</a></li>
+  </ul>
+</nav>
+
+<!-- ════════════ HERO ════════════ -->
+<section class="hero">
+  <div class="hero-badge">数据与库存分析</div>
+  <h1>用数据让<span>库存会说话</span></h1>
+  <p>从库存数据线上化、报表体系自动化，到滞销分析与库存推演——以「基建 → 工具 → 洞察」三层递进，完整覆盖电商库存数据链路。</p>
+  <div class="hero-tags">
+    <span>库存看板设计</span>
+    <span>报表自动化</span>
+    <span>滞销分析</span>
+    <span>ECharts 数据可视化</span>
+    <span>电商数据分析</span>
+  </div>
+</section>
+
+<!-- ════════════ 故事线 ════════════ -->
+<section style="padding-top:0">
+  <div class="story-arc">
+    <div class="story-node">
+      <div class="node-icon">🏗️</div>
+      <div class="node-label">基建层</div>
+      <div class="node-sub">每日库存线上化</div>
+    </div>
+    <span class="story-arrow">→</span>
+    <div class="story-node">
+      <div class="node-icon">🔧</div>
+      <div class="node-label">工具层</div>
+      <div class="node-sub">报表体系优化</div>
+    </div>
+    <span class="story-arrow">→</span>
+    <div class="story-node core">
+      <div class="node-icon">💡</div>
+      <div class="node-label">洞察层</div>
+      <div class="node-sub">滞销分析与推演</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ PROJECTS ════════════ -->
+<section id="projects">
+  <div class="sec-label">Projects</div>
+  <div class="sec-title">项目经历</div>
+  <div class="sec-desc">三个项目并非孤立存在，它们构成了一条从数据基础设施到业务决策洞察的完整链路。</div>
+
+  <!-- Project 1 -->
+  <div class="project">
+    <div class="project-header">
+      <div class="project-num p1">1</div>
+      <div class="project-meta">
+        <h3>每日库存线上化</h3>
+        <span class="role">数据看板设计与前端实现</span>
+      </div>
+    </div>
+    <div class="project-body">
+      <div class="project-story">
+        <h4>业务故事</h4>
+        <div class="story-flow">
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>业务背景：</strong>公司库存数据分散在多个平台（ERP、Temu、云仓），日常依赖人工导出再加工，无法实时掌握库存全貌，管理层缺乏统一视角。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>我的方案：</strong>提出「每日库存线上化」概念，设计一体化库存看板，覆盖<span class="highlight">总金额占比、库存周转、库销比、库龄分布、出入库对比</span>五大分析模块，支持按部门、区域、三级品类、产品类型自由下钻。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>实现方式：</strong>通过 AI 辅助完成前端设计与开发，基于 ECharts 构建交互式图表，纯前端架构，接入数据库即可实现每日自动刷新。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>业务价值：</strong>首次将公司库存数据以可视化方式呈现，管理层可在一个页面内完成库存健康度诊断，从「心中有数」变成「眼中可见」。</div>
+          </div>
+        </div>
+        <div class="highlights">
+          <div class="hl-card">
+            <div class="hl-icon">📊</div>
+            <div class="hl-num">7+</div>
+            <div class="hl-label">分析模块</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">🔍</div>
+            <div class="hl-num">4维</div>
+            <div class="hl-label">下钻维度</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">⚡</div>
+            <div class="hl-num">实时</div>
+            <div class="hl-label">数据刷新</div>
+          </div>
+        </div>
+      </div>
+      <div class="project-preview">
+        <div class="preview-header">
+          <div class="preview-dot r"></div><div class="preview-dot y"></div><div class="preview-dot g"></div>
+          <span class="preview-url">库存数据看板 · 交互演示</span>
+        </div>
+        <div class="preview-img">
+          <span class="thumb-text">📊</span>
+        </div>
+        <div class="preview-actions">
+          <a href="库存总览.html" class="btn btn-primary" target="_blank">▶ 查看演示</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project 2 -->
+  <div class="project">
+    <div class="project-header">
+      <div class="project-num p2">2</div>
+      <div class="project-meta">
+        <h3>报表体系优化</h3>
+        <span class="role">流程自动化 · 公式优化 · 异常检查</span>
+      </div>
+    </div>
+    <div class="project-body">
+      <div class="project-story">
+        <h4>业务故事</h4>
+        <div class="story-flow">
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>业务背景：</strong>公司日常运营依赖大量 Excel 报表，涵盖各平台（Temu、云仓）及内部库存表。数据从 ERP 导出后需要大量手动清洗、匹配、校验，流程繁琐且容易出错。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>优化路径：</strong>重构核心报表的公式逻辑，将「导出 → 清洗 → 匹配 → 计算 → 校验」压缩为<span class="highlight">一键粘贴即可完成</span>。同时建立异常检查模板，通过标记行快速定位数据异常。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>设计理念：</strong>所有优化都以「为系统线上化做准备」为目标。每一步减少的人工操作，都是在为后续接入数据库、实现自动更新铺路。</div>
+          </div>
+        </div>
+        <div class="highlights">
+          <div class="hl-card">
+            <div class="hl-icon">📋</div>
+            <div class="hl-num">多平台</div>
+            <div class="hl-label">Temu / 云仓 / 内部库存</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">🔄</div>
+            <div class="hl-num">一键</div>
+            <div class="hl-label">粘贴即完成更新</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">✅</div>
+            <div class="hl-num">异常检查</div>
+            <div class="hl-label">报错即定位问题</div>
+          </div>
+        </div>
+      </div>
+      <div class="project-preview" style="display:flex;align-items:center;justify-content:center;min-height:280px">
+        <div style="text-align:center;padding:32px">
+          <div style="font-size:48px;margin-bottom:12px">🔧</div>
+          <div style="font-size:15px;font-weight:600;color:var(--text)">流程优化类项目</div>
+          <div style="font-size:13px;color:var(--text2);margin-top:4px">核心价值：减少人工步骤，提升准确性</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project 3 -->
+  <div class="project">
+    <div class="project-header">
+      <div class="project-num p3">3</div>
+      <div class="project-meta">
+        <h3>滞销分析与库存推演</h3>
+        <span class="role">分析框架设计 · 指标体系 · 库存推演</span>
+      </div>
+    </div>
+    <div class="project-body">
+      <div class="project-story">
+        <h4>业务故事</h4>
+        <div class="story-flow">
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>核心问题：</strong>库存积压是电商的风险源头，尤其 180 天以上的滞销库存会持续侵蚀利润。但传统做法只看「存了多少」，无法回答关键问题：<strong>滞销在恶化还是在改善？</strong></div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>分析框架：</strong>引入「滚入 vs 清仓」二元视角。核心指标<span class="highlight">净消化速度 = 近30天出库 - 近30天滚入</span>，直观判断滞销的流动方向。正值说明清仓跑赢堆积，负值则是灰犀牛在逼近。</div>
+          </div>
+          <div class="story-step">
+            <div class="step-dot"></div>
+            <div class="step-content"><strong>库存推演：</strong>提出入库打标方案，让 IT 为每条入库数据标记时间戳，实现 180 天阈值的自动滚动计算。这将使滞销分析从「事后统计」升级为「每日预警」。</div>
+          </div>
+        </div>
+        <div class="highlights">
+          <div class="hl-card">
+            <div class="hl-icon">🎯</div>
+            <div class="hl-num">滚入/清仓</div>
+            <div class="hl-label">核心分析框架</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">📈</div>
+            <div class="hl-num">净消化速度</div>
+            <div class="hl-label">趋势判断指标</div>
+          </div>
+          <div class="hl-card">
+            <div class="hl-icon">🔮</div>
+            <div class="hl-num">打标方案</div>
+            <div class="hl-label">库存推演设计</div>
+          </div>
+        </div>
+      </div>
+      <div class="project-preview">
+        <div class="preview-header">
+          <div class="preview-dot r"></div><div class="preview-dot y"></div><div class="preview-dot g"></div>
+          <span class="preview-url">滞销库存分析 · 交互演示</span>
+        </div>
+        <div class="preview-img">
+          <span class="thumb-text">🔍</span>
+        </div>
+        <div class="preview-actions">
+          <a href="滞销分析.html" class="btn btn-primary" target="_blank">▶ 查看演示</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ SKILLS ════════════ -->
+<section id="skills">
+  <div class="sec-label">Skills</div>
+  <div class="sec-title">技能</div>
+  <div class="skill-groups">
+    <div class="skill-group">
+      <h4>数据分析</h4>
+      <div class="skill-tags">
+        <span class="skill-tag">库存分析</span>
+        <span class="skill-tag">库龄结构</span>
+        <span class="skill-tag">动销率</span>
+        <span class="skill-tag">滞销诊断</span>
+        <span class="skill-tag">库销比</span>
+        <span class="skill-tag">库存推演</span>
+      </div>
+    </div>
+    <div class="skill-group">
+      <h4>数据可视化</h4>
+      <div class="skill-tags">
+        <span class="skill-tag">ECharts</span>
+        <span class="skill-tag">看板设计</span>
+        <span class="skill-tag">交互式报表</span>
+        <span class="skill-tag">多维度下钻</span>
+        <span class="skill-tag">数据故事</span>
+      </div>
+    </div>
+    <div class="skill-group">
+      <h4>工具与自动化</h4>
+      <div class="skill-tags">
+        <span class="skill-tag">Excel 建模</span>
+        <span class="skill-tag">公式优化</span>
+        <span class="skill-tag">HTML/CSS/JS</span>
+        <span class="skill-tag">AI 辅助开发</span>
+        <span class="skill-tag">ERP 数据处理</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ CONTACT ════════════ -->
+<section id="contact" style="text-align:center">
+  <div class="sec-label">Contact</div>
+  <div class="sec-title">联系方式</div>
+  <p style="color:var(--text2);font-size:15px;margin-bottom:32px">期待与您深入交流。如需了解更多项目细节，欢迎随时联系。</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <span class="skill-tag" style="font-size:14px;padding:8px 20px">📧 邮箱待补充</span>
+    <span class="skill-tag" style="font-size:14px;padding:8px 20px">📱 电话待补充</span>
+    <span class="skill-tag" style="font-size:14px;padding:8px 20px">💼 待补充</span>
+  </div>
+</section>
+
+<footer class="footer">
+  <strong>作品集</strong> · 持续更新中
+</footer>
+
+<script>
+// Nav scroll effect
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('scrolled',window.scrollY>10);
+});
+// Hamburger menu
+const hamburger=document.getElementById('hamburger');
+const navLinks=document.getElementById('navLinks');
+hamburger.addEventListener('click',()=>{
+  hamburger.classList.toggle('open');
+  navLinks.classList.toggle('open');
+});
+function closeMenu(){
+  hamburger.classList.remove('open');
+  navLinks.classList.remove('open');
+}
+// Close menu when clicking outside
+document.addEventListener('click',(e)=>{
+  if(!hamburger.contains(e.target)&&!navLinks.contains(e.target)) closeMenu();
+});
+</script>
+</body>
+</html>
